@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formulieren GT Horeca Groep</title>
+<meta name="claude:search" content="Een mobiele startpagina met grote knoppen naar de meldformulieren van een horecagroep: iets kapot, ongeval, gastklacht, eventaanvraag, overboeking en financiële melding. Je kiest eenmalig je zaak en de formulieren openen met die locatie al ingevuld. Bedoeld om als app-icoon op het beginscherm te zetten.">
+<meta name="apple-mobile-web-app-title" content="Formulieren">
+<meta name="theme-color" content="#2b2417">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f4ee,#15120c);--card:light-dark(#ffffff,#221d14);--ink:light-dark(#2b2417,#f2ece0);--mute:light-dark(#6b6151,#b3a993);--gold:#8C7646;--dark:#2b2417;--petrol:#1F5A5F;--line:light-dark(#e6dfd1,#3a3224)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--dark);color:#f2ece0;padding:22px 16px 18px}
+header .in{max-width:640px;margin:0 auto}
+header h1{font-size:34px;line-height:1.05;margin:0 0 4px;font-weight:800}
+header p{margin:0;color:#d9cdb3;font-size:15px}
+.zaken{display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px;scroll-snap-type:x mandatory}
+.zaak{flex:none;scroll-snap-align:start;background:#fff;border:3px solid transparent;border-radius:12px;padding:6px 10px;height:64px;width:108px;display:grid;place-items:center;cursor:pointer}
+.zaak img{max-width:100%;max-height:48px}
+.zaak[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 3px #8C764655}
+.zaak:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gekozen{margin-top:10px;font-size:14px;color:#d9cdb3}
+.gekozen b{color:#fff}
+</style>
+<header><div class="in">
+  <h1>Formulieren</h1>
+  <p>Melden in 1 minuut. Kies je zaak, tik op wat je wilt melden.</p>
+  <div class="zaken" id="zaken" role="group" aria-label="Kies je zaak"></div>
+  <div class="gekozen" id="gekozen">Kies eerst je zaak</div>
+</div></header>
+
+<style>
+main{max-width:640px;margin:0 auto;padding:18px 16px 8px}
+.knoppen{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.knop{display:flex;flex-direction:column;justify-content:flex-start;gap:12px;min-height:150px;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.knop svg{width:34px;height:34px;color:var(--gold)}
+.knop b{font-size:19px;line-height:1.15;display:block;margin-bottom:4px}
+.knop span{display:block;font-size:13px;line-height:1.35;color:var(--mute)}
+.knop.groot{grid-column:1/-1;background:var(--gold);border:0;color:#fff;min-height:100px;flex-direction:row;align-items:center;justify-content:flex-start;gap:16px}
+.knop.groot svg{color:#fff;width:44px;height:44px;flex:none}
+.knop.groot span{color:#f6efe0}
+.knop:active{transform:scale(.98)}
+.knop:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.knop[aria-disabled=true]{opacity:.45;pointer-events:none}
+.spoed{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:light-dark(#fbeaea,#3a1616);color:light-dark(#8a1c1c,#f3c4c4);font-size:14px}
+.spoed b{font-size:15px}
+</style>
+<main>
+  <div class="knoppen" id="knoppen"></div>
+  <p class="spoed"><b>Spoed of iemand gewond?</b> Bel eerst 112. Bel daarna direct je bedrijfsleider of Dennis, Linda of Andreas, en vul dan het formulier in.</p>
+</main>
+
+<style>
+.mgmt{max-width:640px;margin:0 auto;padding:6px 16px}
+.mgmt h2{font-size:20px;margin:18px 0 10px;color:var(--petrol)}
+.mgmt .knop{border-left:5px solid var(--petrol)}
+.mgmt .knop svg{color:var(--petrol)}
+.mgmt[hidden]{display:none}
+.mwrap{max-width:640px;margin:0 auto;padding:12px 16px 0}
+.mbtn{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--petrol);background:transparent;color:var(--petrol);font:600 16px "Schibsted Grotesk",system-ui,sans-serif;cursor:pointer}
+:root{--petrol-ink:light-dark(#1F5A5F,#7fc3c9)}.mbtn,.mgmt h2{color:var(--petrol-ink)}
+.mbtn:focus-visible{outline:3px solid var(--petrol);outline-offset:2px}
+</style>
+<div class="mwrap"><button type="button" id="mBtn" class="mbtn" aria-expanded="false" aria-controls="mgmt">Bedrijfsleider? Ziekmelding en HR</button></div>
+<section class="mgmt" id="mgmt" hidden>
+  <h2>Alleen bedrijfsleiders</h2>
+  <div class="knoppen" id="knoppenM"></div>
+</section>
+
+<style>
+.uitleg{max-width:640px;margin:0 auto;padding:10px 16px 40px}
+.uitleg details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.uitleg summary{cursor:pointer;font-weight:600;min-height:28px}
+.uitleg ol{margin:8px 0 0;padding-left:20px;font-size:15px}
+.uitleg small{display:block;margin-top:14px;color:var(--mute);font-size:13px}
+</style>
+<section class="uitleg">
+  <details>
+    <summary>Zet deze pagina als app op je telefoon</summary>
+    <ol>
+      <li><b>iPhone:</b> open in Safari, tik op Delen (vierkant met pijl), kies "Zet op beginscherm".</li>
+      <li><b>Android:</b> open in Chrome, tik op de drie puntjes, kies "Toevoegen aan startscherm".</li>
+    </ol>
+  </details>
+  <small>GT Horeca Groep · Revisie 2026 · Je gekozen zaak wordt op dit toestel onthouden.</small>
+</section>
+
+<script>
+{
+const BASE='https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=';
+const Q='r34ef2c4d5438492290d7e620a927d90d';
+const ZAKEN=[
+ {n:'Mijn Torpedoloods',l:'logo-mtl.svg',h:'torpedoloods'},
+ {n:'Belvédère',l:'logo-hb.svg',h:'belvedere'},
+ {n:'Villa Elzenhagen',l:'logo-ve.svg',h:'elzenhagen'},
+ {n:'Chapter',l:'logo-ch.svg',h:'chapter'},
+ {n:'Hotel Amerika',l:'logo-ha.svg',h:'amerika'}];
+const I={
+ kapot:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+ ongeval:'<path d="M12 3v18M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="4"/>',
+ klacht:'<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v4M12 14h.01"/>',
+ event:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ over:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+ geld:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5a3 3 0 1 0 0 5M8 11h5M8 13h5"/>',
+ ziek:'<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>',
+ hr:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
+const F=[
+ {k:'kapot',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUMlI5WlpINFdMRTJaOURHVTRWSkU1MllIVi4u',t:'Iets kapot?',s:'Geef het door · Something broken',groot:1},
+ {k:'event',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUQTAwVE1TQjVFT0hTMThMNDJTVzFTNUdHMy4u',t:'Aanvraag event',s:'Bruiloft, feest of vergadering · Event request',groot:1},
+ {k:'over',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUQVM0QU9BNTlXTjJTRVYxTDNOOEZTSU4xQy4u',t:'Goederen uitwisselen',s:'Fust, drank, food, non-food'},
+ {k:'klacht',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUMVRJS1czUlZTVVZIOEtXQUEwWkhYUkZFUC4u',t:'Klacht gast',s:'Guest complaint'},
+ {k:'ongeval',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUNlowV01OV1E5T1BWOENDVjhGNE1ZMFJHQy4u',t:'Ongeval of BHV',s:'Accident or first aid'},
+ {k:'geld',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUNk04TTFJVjA5OVIyWkRETjVHUzdYR0lZTC4u',t:'Levering of factuur',s:'Klopt iets niet? · Supplier issue'}];
+const M=[
+ {k:'ziek',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUOEIzUUlFT0YwUkhIQjZSUU01QlRESkpQTS4u',t:'Ziek- en betermelding',s:'Voor bedrijfsleiders'},
+ {k:'hr',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUQjFDODk2NU1BVjBKNDI5T0hNTTlaMEhMVi4u',t:'HR-mutatie',s:''}];
+const $=id=>document.getElementById(id);
+let zaak='';
+try{zaak=localStorage.getItem('gt_zaak')||''}catch(e){}
+const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+const url=f=>BASE+f.id+(zaak?'&'+Q+'='+encodeURIComponent('"'+zaak+'"'):'');
+const knop=f=>`<a class="knop${f.groot?' groot':''}" href="${url(f)}" target="_blank" rel="noopener"${zaak?'':' aria-disabled="true"'}>${svg(f.k)}<div><b>${f.t}</b>${f.s?`<span>${f.s}</span>`:''}</div></a>`;
+function draw(){
+ $('zaken').innerHTML=ZAKEN.map(z=>`<button class="zaak" type="button" aria-pressed="${z.n===zaak}" aria-label="${z.n}" data-z="${z.n}"><img src="${z.l}" alt=""></button>`).join('');
+ $('gekozen').innerHTML=zaak?`Je meldt voor <b>${zaak}</b>`:'Kies eerst je zaak';
+ $('knoppen').innerHTML=F.map(knop).join('');
+ $('knoppenM').innerHTML=M.map(knop).join('');
+}
+$('zaken').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;zaak=b.dataset.z;try{localStorage.setItem('gt_zaak',zaak)}catch(x){}draw()});
+const route=()=>{const z=ZAKEN.find(z=>'#'+z.h===location.hash);if(z){zaak=z.n;try{localStorage.setItem('gt_zaak',zaak)}catch(x){}}};
+addEventListener('hashchange',()=>{route();draw()});route();
+$('mBtn').addEventListener('click',()=>{const m=$('mgmt');m.hidden=!m.hidden;$('mBtn').setAttribute('aria-expanded',String(!m.hidden));if(!m.hidden)m.scrollIntoView({behavior:'smooth'})});
+draw();
+}
+</script>
+</body>
+</html>
