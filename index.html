@@ -53,6 +53,11 @@ main{max-width:640px;margin:0 auto;padding:18px 16px 8px}
 .knop:active{transform:scale(.98)}
 .knop:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .knop[aria-disabled=true]{opacity:.45;pointer-events:none}
+.combi{display:flex;flex-direction:column;gap:6px}
+.combi .knop{flex:1}
+.fotolink{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 10px;border-radius:12px;border:1.5px dashed var(--gold);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.fotolink svg{width:18px;height:18px;flex:none;color:var(--gold)}
+.fotolink:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .spoed{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:light-dark(#fbeaea,#3a1616);color:light-dark(#8a1c1c,#f3c4c4);font-size:14px}
 .spoed b{font-size:15px}
 </style>
@@ -98,6 +103,7 @@ main{max-width:640px;margin:0 auto;padding:18px 16px 8px}
 
 <script>
 {
+const FOTO='https://mijntorpedoloods.sharepoint.com/:f:/g/IgBm4rlL-cFOR7T2jFRT6bZpAdug4EeejGPe29Ztq_kgrCs';
 const BASE='https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=';
 const Q='r34ef2c4d5438492290d7e620a927d90d';
 const ZAKEN=[
@@ -118,7 +124,7 @@ const I={
 const F=[
  {k:'kapot',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUMlI5WlpINFdMRTJaOURHVTRWSkU1MllIVi4u',t:'Iets kapot?',s:'Geef het door · Something broken',groot:1},
  {k:'event',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUQTAwVE1TQjVFT0hTMThMNDJTVzFTNUdHMy4u',t:'Aanvraag event',s:'Bruiloft, feest of vergadering · Event request',groot:1},
- {k:'over',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUQVM0QU9BNTlXTjJTRVYxTDNOOEZTSU4xQy4u',t:'Goederen uitwisselen',s:'Fust, drank, food, non-food'},
+ {k:'over',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUQVM0QU9BNTlXTjJTRVYxTDNOOEZTSU4xQy4u',t:'Goederen uitwisselen',s:'Fust, drank, food, non-food',foto:1},
  {k:'klacht',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUMVRJS1czUlZTVVZIOEtXQUEwWkhYUkZFUC4u',t:'Klacht gast',s:'Guest complaint'},
  {k:'ongeval',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUNlowV01OV1E5T1BWOENDVjhGNE1ZMFJHQy4u',t:'Ongeval of BHV',s:'Accident or first aid'},
  {k:'geld',id:'Kl1S8Ichvk-wQ6yoKbjteuR9diEabU9Lpbwe57j9n7ZUNk04TTFJVjA5OVIyWkRETjVHUzdYR0lZTC4u',t:'Levering of factuur',s:'Klopt iets niet? · Supplier issue'}];
@@ -130,7 +136,9 @@ let zaak='';
 try{zaak=localStorage.getItem('gt_zaak')||''}catch(e){}
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
 const url=f=>BASE+f.id+(zaak?'&'+Q+'='+encodeURIComponent('"'+zaak+'"'):'');
-const knop=f=>`<a class="knop${f.groot?' groot':''}" href="${url(f)}" target="_blank" rel="noopener"${zaak?'':' aria-disabled="true"'}>${svg(f.k)}<div><b>${f.t}</b>${f.s?`<span>${f.s}</span>`:''}</div></a>`;
+const tegel=f=>`<a class="knop${f.groot?' groot':''}" href="${url(f)}" target="_blank" rel="noopener"${zaak?'':' aria-disabled="true"'}>${svg(f.k)}<div><b>${f.t}</b>${f.s?`<span>${f.s}</span>`:''}</div></a>`;
+const cam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const knop=f=>f.foto?`<div class="combi">${tegel(f)}<a class="fotolink" href="${FOTO}" target="_blank" rel="noopener">${cam}Foto toevoegen</a></div>`:tegel(f);
 function draw(){
  $('zaken').innerHTML=ZAKEN.map(z=>`<button class="zaak" type="button" aria-pressed="${z.n===zaak}" aria-label="${z.n}" data-z="${z.n}"><img src="${z.l}" alt=""></button>`).join('');
  $('gekozen').innerHTML=zaak?`Je meldt voor <b>${zaak}</b>`:'Kies eerst je zaak';
