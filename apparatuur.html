@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Apparatuur vastleggen</title>
+<meta name="claude:search" content="Een mobiel formulier waarmee je per horecazaak alle apparatuur langsloopt: foto van de machine, foto van het typeplaatje, sinds wanneer hij er staat, wie het onderhoud doet, hoe lang hij nog meegaat. Bewaart alles op de telefoon en maakt er één bestand van om te uploaden.">
+<meta name="apple-mobile-web-app-title" content="Apparatuur">
+<meta name="theme-color" content="#2b2417">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f4ee,#15120c);--card:light-dark(#ffffff,#221d14);--ink:light-dark(#2b2417,#f2ece0);--mute:light-dark(#6b6151,#b3a993);--gold:#8C7646;--goldt:light-dark(#6f5c33,#d3bd8a);--dark:#2b2417;--line:light-dark(#e6dfd1,#3a3224);--ok:light-dark(#1f6b3a,#8fd3a6);--okb:light-dark(#e3f1e6,#17301f);--let:light-dark(#8a4b00,#f0c27a);--letb:light-dark(#fdf0d9,#382913)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-bottom:110px}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.w{max-width:640px;margin:0 auto;padding:0 16px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--dark);color:#f2ece0;padding:14px 0 16px}
+header a,header .terug{display:inline-flex;align-items:center;min-height:44px;color:#d9cdb3;font-size:15px;text-decoration:none;background:none;border:0;padding:0}
+header h1{font-size:32px;line-height:1.05;margin:0 0 4px;font-weight:800;overflow-wrap:anywhere}
+header p{margin:0;color:#d9cdb3;font-size:15px}
+.zaken{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:14px}
+.zaak{background:#fff;border:3px solid transparent;border-radius:12px;padding:6px;height:64px;display:grid;place-items:center}
+.zaak img{max-width:100%;max-height:46px}
+.zaak[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 3px #8C764688}
+.wie{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center;font-size:15px;color:#d9cdb3}
+.wie button{min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #8C7646;background:none;color:#f2ece0;font-weight:600}
+.wie button[aria-pressed=true]{background:var(--gold);color:#fff}
+</style>
+<header><div class="w">
+  <a href="./" id="naarhome">‹ Alle formulieren</a>
+  <button class="terug" id="terug" type="button" hidden>‹ Terug naar de lijst</button>
+  <h1 id="kop">Apparatuur vastleggen</h1>
+  <p id="sub">Loop de zaak rond, maak foto's en vul in wat je weet. Weet je iets niet? Laat het leeg.</p>
+  <div id="kies">
+    <div class="wie" role="group" aria-label="Wie ben je"><span>Ik ben</span><span id="wie" style="display:contents"></span></div>
+    <div class="zaken" id="zaken" role="group" aria-label="Kies de zaak"></div>
+  </div>
+</div></header>
+
+<style>
+.stand{padding:16px 0 4px}
+.stand b{font-size:22px;font-weight:800}
+.balk{height:10px;border-radius:5px;background:var(--line);margin-top:8px;overflow:hidden}
+.balk i{display:block;height:100%;background:var(--gold);width:0}
+h2{font-size:20px;margin:22px 0 8px}
+.rij{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;min-height:64px}
+.rij .fo{flex:none;width:48px;height:48px;border-radius:10px;background:var(--bg);display:grid;place-items:center;color:var(--gold);overflow:hidden}
+.rij .fo img{width:100%;height:100%;object-fit:cover}
+.rij .fo svg{width:24px;height:24px}
+.rij b{display:block;line-height:1.2;overflow-wrap:anywhere}
+.rij small{color:var(--mute);font-size:13px}
+.rij .t{flex:1}
+.pil{flex:none;font-size:13px;font-weight:600;border-radius:12px;padding:3px 10px;background:var(--okb);color:var(--ok)}
+.pil.half{background:var(--letb);color:var(--let)}
+.extra{width:100%;min-height:52px;border-radius:14px;border:1.5px dashed var(--gold);background:none;font-weight:600;margin-top:4px}
+.leeg{padding:36px 0;color:var(--mute);text-align:center}
+</style>
+<main class="w" id="lijst"></main>
+
+<style>
+#form{padding-top:6px}
+.weet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:15px}
+.weet b{display:block}
+.v{border:0;padding:0;margin:22px 0 0}
+.v>legend,.v>label{font-weight:800;font-size:17px;padding:0;margin:0 0 8px;display:block;line-height:1.25}
+.v small{display:block;color:var(--mute);font-size:14px;font-weight:400;margin-top:2px}
+.foto2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.foto2 label{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:1;border-radius:16px;border:2px dashed var(--gold);background:var(--card);text-align:center;font-weight:600;padding:8px;overflow:hidden;cursor:pointer;line-height:1.2}
+.foto2 label:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.foto2 label svg{width:36px;height:36px;color:var(--gold)}
+.foto2 label.vol{border-style:solid}
+.foto2 label img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.foto2 label.vol span{position:absolute;left:0;right:0;bottom:0;background:#2b2417cc;color:#fff;font-size:14px;padding:6px}
+.vis{position:absolute;opacity:0;width:1px;height:1px}
+.meer{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.meer figure{margin:0;position:relative;width:72px;height:72px}
+.meer img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.meer figure button{position:absolute;top:-8px;right:-8px;width:30px;height:30px;border-radius:15px;border:0;background:#8a1c1c;color:#fff;font-weight:800;line-height:1}
+.meer label{min-height:48px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);display:inline-flex;align-items:center;font-weight:600;cursor:pointer}
+.k{display:flex;flex-wrap:wrap;gap:8px}
+.k label{position:relative;cursor:pointer}
+.k input{position:absolute;opacity:0;inset:0}
+.k span{display:flex;align-items:center;min-height:46px;padding:6px 16px;border-radius:23px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.k input:checked+span{background:var(--gold);border-color:var(--gold);color:#fff}
+.k input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.in{width:100%;min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:10px 14px;font-size:16px}
+textarea.in{min-height:92px;resize:vertical}
+.twee{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.weg{width:100%;min-height:48px;margin-top:26px;border-radius:12px;border:1.5px solid #8a1c1c;background:none;color:light-dark(#8a1c1c,#f3a4a4);font-weight:600}
+</style>
+<main class="w" id="form" hidden></main>
+
+<style>
+#zend{padding-top:10px}
+.stap{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.stap h2{margin:0 0 6px}
+.stap p{margin:0 0 12px}
+.groot{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:14px;border:0;background:var(--gold);color:#fff;font-weight:800;font-size:17px;text-decoration:none;text-align:center;padding:8px 14px}
+.groot[aria-disabled=true],.groot:disabled{opacity:.45;pointer-events:none}
+.groot.rand{background:none;border:2px solid var(--gold);color:var(--goldt)}
+.melding{font-size:15px;margin:10px 0 0!important}
+.onder{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom));z-index:5}
+</style>
+<main class="w" id="zend" hidden></main>
+<div class="onder" id="onder"><div class="w"><button class="groot" type="button" id="hoofd">Versturen</button></div></div>
+
+<script>
+{
+const UPLOAD='https://mijntorpedoloods.sharepoint.com/:f:/g/IgC_VxdFIrTdS54BD2BSaCptAYJ0kv8G2VXDbQ71osk84Ps';
+const ZAKEN=[['MTL','Torpedoloods','mtl'],['HA','Hotel Amerika','ha'],['HB','Belvédère','hb'],['CH','Chapter','ch'],['VE','Villa Elzenhagen','ve']];
+// id, zaak, ruimte, naam, merk, aanschaf, onderhoud door, soort
+const L=[
+["MTL-01", "MTL", "Keuken", "Combisteamer links (gas)", "Rational SCC 101 gas", "09-2017", "Rational", ""],
+["MTL-02", "MTL", "Keuken", "Combisteamer rechts", "Rational iCombi Pro 101G", "01-2024", "Rational", ""],
+["MTL-03", "MTL", "Keuken", "Kooklijn, frituur en overige keukenapparatuur", "Staagro (keuken 2024)", "03-2024", "Staagro", ""],
+["MTL-04", "MTL", "Keuken", "Koelcel", "Termifa", "08-2021", "", "koel"],
+["MTL-05", "MTL", "Keuken", "Vriescel", "Horeca Mega Store", "07-2021", "", "koel"],
+["MTL-06", "MTL", "Keuken", "Koelwerkbanken", "Diverse", "2020-2022", "de Man Techniek", "koel"],
+["MTL-07", "MTL", "Keuken", "Snijmachine", "", "", "P.M. Mulder", ""],
+["MTL-08", "MTL", "Keuken", "Afzuigmotor en ventilatie", "", "", "Goos", ""],
+["MTL-09", "MTL", "Keuken", "Slagroommachine", "Mussana (Horeca Supply)", "09-2025", "Beko Techniek", ""],
+["MTL-10", "MTL", "Bar en restaurant", "Glazenspoelmachine", "Classeq", "03-2024", "Staagro", ""],
+["MTL-11", "MTL", "Bar en restaurant", "Osmose / waterbehandeling", "BWT Bestaqua ROC14", "", "Staagro", ""],
+["MTL-12", "MTL", "Bar en restaurant", "Espressomachine beneden", "La Marzocco Linea, 2-groeps", "", "Espresso Service West", ""],
+["MTL-13", "MTL", "Bar en restaurant", "Lattiz melkmachine", "Lattiz", "02-2022", "Espresso Service West", ""],
+["MTL-14", "MTL", "Bar en restaurant", "Biertap en leidingen", "AB InBev / Tapservice Den Hartog", "02-2024", "Tapwacht", ""],
+["MTL-15", "MTL", "Bar en restaurant", "Tapwater Purezza", "Culligan UTS Aquabar Box 80", "02-2024", "Culligan / Purezza", ""],
+["MTL-16", "MTL", "Bar en restaurant", "Barkoeling boven", "Coca-Cola", "", "Coca-Cola", "koel"],
+["MTL-17", "MTL", "Bar en restaurant", "Barkoeling beneden en koelbuffet", "AB InBev", "06-2024", "AB InBev", "koel"],
+["MTL-18", "MTL", "Vergaderzalen", "Espressomachine loft", "", "03-2022", "Espresso Service West", ""],
+["MTL-19", "MTL", "Vergaderzalen", "Koffiemachine Europoort", "Douwe Egberts Barista One", "05-2022", "Douwe Egberts", ""],
+["MTL-20", "MTL", "Vergaderzalen", "Airco vergaderzaal", "", "08-2020", "KW Airconditioning", "koel"],
+["MTL-21", "MTL", "Hotel", "Wasmachine en droger", "", "droger 03-2025", "Van Spronsen", ""],
+["MTL-22", "MTL", "Hotel", "Hotelsloten", "Hotek", "04-2016", "Hotek", ""],
+["MTL-23", "MTL", "Techniek en pand", "Airco restaurant", "KW Airconditioning", "08-2024", "KW Airconditioning", "koel"],
+["MTL-24", "MTL", "Techniek en pand", "Cv-ketels en boiler (restaurant en Badhuis)", "", "2024", "E. de Man Installaties", "cv"],
+["MTL-25", "MTL", "Techniek en pand", "Lift", "MP Devenco", "", "MP Liften", ""],
+["HA-01", "HA", "Keuken", "Combisteamer", "Rational CMP 61", "2019", "Rational", ""],
+["HA-02", "HA", "Keuken", "Koelcel", "", "", "Bouter", "koel"],
+["HA-03", "HA", "Keuken", "Vrieskast", "", "", "Bouter", "koel"],
+["HA-04", "HA", "Keuken", "Koelwerkbanken", "Kosta e.a.", "10-2024 en 12-2024", "Staagro", "koel"],
+["HA-05", "HA", "Keuken", "Vaatwasser", "Hobart", "", "de Man Techniek", ""],
+["HA-06", "HA", "Keuken", "Snijmachine", "", "", "P.M. Mulder", ""],
+["HA-07", "HA", "Keuken", "Vacumeermachine", "Doma", "11-2023", "", ""],
+["HA-08", "HA", "Bar en restaurant", "Koffiemachine ontbijtzaal", "WMF 1300 S", "09-2024", "Selecta", ""],
+["HA-09", "HA", "Bar en restaurant", "Biertap / fustenkast", "Hertog Jan", "", "Tapwacht", ""],
+["HA-10", "HA", "Hotel", "Airco's hotelkamers", "KW en ouder", "deels 07-2025", "Joyhill", "koel"],
+["HA-11", "HA", "Hotel", "Wasmachine en droger", "AEG", "2019", "Van Spronsen", ""],
+["HA-12", "HA", "Hotel", "Hotelsloten", "Hotek", "", "Hotek", ""],
+["HA-13", "HA", "Techniek en pand", "Waterontharders (2 stuks)", "Twin", "", "Boshuis", ""],
+["HA-14", "HA", "Techniek en pand", "Koper/zilver-installatie legionella", "Holland Water", "", "Holland Water", ""],
+["HA-15", "HA", "Techniek en pand", "Cv-ketels en boiler", "", "", "E. de Man Installaties", "cv"],
+["HA-16", "HA", "Techniek en pand", "Lift", "Lift NL186348", "", "Aesy Liften", ""],
+["HB-01", "HB", "Keuken", "Combisteamer 1", "Rational iCombi Classic 61G", "2021", "Rational", ""],
+["HB-02", "HB", "Keuken", "Combisteamer 2", "Rational CMP XS", "2020", "Rational", ""],
+["HB-03", "HB", "Keuken", "Kooklijn en warmtebrug", "Qbtec", "2021; warmtebrug 04-2025", "Qbtec", ""],
+["HB-04", "HB", "Keuken", "Koelcel en gekoelde werkbanken", "Wehako", "05-2021", "Wehako", "koel"],
+["HB-05", "HB", "Keuken", "Vriescel", "Wehako", "11-2021", "Wehako", "koel"],
+["HB-06", "HB", "Keuken", "Doorschuifvaatwasser", "Winterhalter PT-M", "revisie 10-2024", "Winterhalter", ""],
+["HB-07", "HB", "Keuken", "Osmose", "BWT Bestaqua 16 ROC", "09-2026", "de Man Techniek", ""],
+["HB-08", "HB", "Keuken", "Snijmachine", "", "", "P.M. Mulder", ""],
+["HB-09", "HB", "Keuken", "Slagroommachine", "Horeca Supply", "07-2024", "Beko Techniek", ""],
+["HB-10", "HB", "Bar en restaurant", "Glazenspoelmachine", "Rhima RO-100i", "07-2022", "Rhima", ""],
+["HB-11", "HB", "Bar en restaurant", "Espressomachine", "La Marzocco", "01-2022", "Espresso Service West", ""],
+["HB-12", "HB", "Bar en restaurant", "Koffieautomaat (tijdelijke bar)", "WMF 1100 S", "01-2024", "Selecta", ""],
+["HB-13", "HB", "Bar en restaurant", "Lattiz melkmachine", "Lattiz 2.0 (nieuw)", "06-2026", "Jaski", ""],
+["HB-14", "HB", "Bar en restaurant", "Biertap en leidingen", "", "", "Tapwacht", ""],
+["HB-15", "HB", "Bar en restaurant", "Tapwater Purezza", "Culligan UTS Blusoda Box 60", "03-2024", "Culligan / Purezza", ""],
+["HB-16", "HB", "Bar en restaurant", "IJsblokjesmachine", "XXL Horeca", "11-2024", "Wehako", "koel"],
+["HB-17", "HB", "Hotel", "Wasmachines, droger en mangel", "Miele e.a.", "2014, 2016 en 12-2022", "Ton van Alten", ""],
+["HB-18", "HB", "Hotel", "Hotelsloten", "Hotek", "2022", "Hotek", ""],
+["HB-19", "HB", "Techniek en pand", "Waterontharder", "Lubron", "", "Lubron", ""],
+["HB-20", "HB", "Techniek en pand", "Lift", "Astralift", "", "Astralift", ""],
+["HB-21", "HB", "Techniek en pand", "Cv-ketel", "", "01-2023", "J.V.L. Installaties", "cv"],
+["HB-22", "HB", "Techniek en pand", "Hotelboiler", "Van Dam", "02-2016", "E. de Man Installaties", "cv"],
+["HB-23", "HB", "Techniek en pand", "Airco", "", "", "", "koel"],
+["HB-24", "HB", "Techniek en pand", "Schuifdeur entree", "Dormakaba", "", "Dormakaba", ""],
+["CH-01", "CH", "Keuken", "Combisteamer", "Rational iCombi Classic 61", "02-2023", "Rational", ""],
+["CH-02", "CH", "Keuken", "Kooklijn en overige keukenapparatuur", "Goos Rotterdam", "04-2019", "Staagro", ""],
+["CH-03", "CH", "Keuken", "Koelcel", "", "", "Termifa", "koel"],
+["CH-04", "CH", "Keuken", "Koelwerkbanken", "Diverse", "2023 en 06-2025", "Staagro", "koel"],
+["CH-05", "CH", "Keuken", "Vaatwasser", "Termifa 2023 / Staagro (Rhima, revisie) 2024", "02-2023 en 09-2024", "Staagro", ""],
+["CH-06", "CH", "Keuken", "Waterontharder", "Twin", "12-2022", "Boshuis", ""],
+["CH-07", "CH", "Keuken", "Snijmachine", "", "11-2022", "P.M. Mulder", ""],
+["CH-08", "CH", "Keuken", "Luchtbehandeling en ventilatie", "BLT Luchttechniek", "", "BLT Luchttechniek", ""],
+["CH-09", "CH", "Keuken", "IJsblokjesmachine", "", "07-2023", "", "koel"],
+["CH-10", "CH", "Bar en restaurant", "Espressomachine", "", "", "Espresso Service West", ""],
+["CH-11", "CH", "Bar en restaurant", "Lattiz melkmachine", "Lattiz", "", "Espresso Service West", ""],
+["CH-12", "CH", "Bar en restaurant", "Biertap en leidingen", "", "", "Tapwacht", ""],
+["CH-13", "CH", "Bar en restaurant", "Tapwater Purezza", "Culligan", "", "Culligan / Purezza", ""],
+["CH-14", "CH", "Hotel", "Hotelsloten", "Hotek", "2023", "Hotek", ""],
+["CH-15", "CH", "Techniek en pand", "Cv-ketel en loodgieterswerk", "", "", "Schwagermann", "cv"],
+["CH-16", "CH", "Techniek en pand", "Airco", "", "", "", "koel"],
+["VE-01", "VE", "Keuken", "Combisteamer (nieuw)", "Rational iCombi Classic 61", "07-2026", "Rational", ""],
+["VE-02", "VE", "Keuken", "Oven bijkeuken", "Rational", "", "Rational", ""],
+["VE-03", "VE", "Keuken", "Koelingen keuken", "", "", "Koelservice Westland", "koel"],
+["VE-04", "VE", "Keuken", "Vriescel", "", "", "Koelservice Westland", "koel"],
+["VE-05", "VE", "Keuken", "Vrieswerkbank", "de Man Techniek", "06-2026", "de Man Techniek", "koel"],
+["VE-06", "VE", "Keuken", "Doorschuifvaatwasser", "Hobart", "", "Hobart", ""],
+["VE-07", "VE", "Keuken", "Waterontharder", "", "", "", ""],
+["VE-08", "VE", "Keuken", "Snijmachine", "Berkel", "", "P.M. Mulder", ""],
+["VE-09", "VE", "Keuken", "Afzuiging keuken en bijkeuken", "", "motor 09-2026", "Spier", ""],
+["VE-10", "VE", "Bar en restaurant", "Barkoeling en wijnkast", "", "wijnkoelkast 11-2026", "Koelservice Westland", "koel"],
+["VE-11", "VE", "Bar en restaurant", "Vaatwasser bar", "Hobart", "", "Hobart", ""],
+["VE-12", "VE", "Bar en restaurant", "Afzuiging restaurant", "", "", "", ""],
+["VE-13", "VE", "Bar en restaurant", "Koffiemachine buffet", "WMF 1100 S", "", "SEB Professional", ""],
+["VE-14", "VE", "Bar en restaurant", "Espressomachine bar", "", "02-2026", "Espresso Service West", ""],
+["VE-15", "VE", "Bar en restaurant", "Lattiz melkmachine", "Lattiz", "", "", ""],
+["VE-16", "VE", "Bar en restaurant", "Citruspers", "Zummo", "", "", ""],
+["VE-17", "VE", "Bar en restaurant", "Homarium (oesters)", "", "", "", "koel"],
+["VE-18", "VE", "Bar en restaurant", "Biertap en leidingen", "", "", "Tapwacht", ""],
+["VE-19", "VE", "Bar en restaurant", "Tapwater Purezza", "Culligan Horeca Frizante Box 80", "02-2026", "Culligan / Purezza", ""],
+["VE-20", "VE", "Vergaderzalen", "Beamers voorkamer en serre", "", "", "", ""],
+["VE-21", "VE", "Hotel", "Wasmachine", "", "11-2026", "Van Spronsen", ""],
+["VE-22", "VE", "Techniek en pand", "Airco restaurant", "KW Airconditioning", "04-2026 en 06-2026", "KW Airconditioning", "koel"],
+["VE-23", "VE", "Techniek en pand", "Airco's kamers, serre, voorkamer, bijkeuken, kantoor", "", "", "KW Airconditioning", "koel"],
+["VE-24", "VE", "Techniek en pand", "Cv-ketels: stookhok (2x), trapgat, bovenzolder", "", "", "", "cv"],
+["MTL-26", "MTL", "Techniek en pand", "AED", "", "", "", ""],
+["MTL-27", "MTL", "Techniek en pand", "Groepenkast / meterkast", "", "", "", ""],
+["MTL-28", "MTL", "Techniek en pand", "Vetput", "", "", "", ""],
+["HA-17", "HA", "Techniek en pand", "AED", "", "", "", ""],
+["HA-18", "HA", "Techniek en pand", "Groepenkast / meterkast", "", "", "", ""],
+["HA-19", "HA", "Techniek en pand", "Vetput", "", "", "", ""],
+["HB-25", "HB", "Techniek en pand", "AED", "", "", "", ""],
+["HB-26", "HB", "Techniek en pand", "Groepenkast / meterkast", "", "", "", ""],
+["HB-27", "HB", "Techniek en pand", "Vetput", "", "", "", ""],
+["CH-17", "CH", "Techniek en pand", "AED", "", "", "", ""],
+["CH-18", "CH", "Techniek en pand", "Groepenkast / meterkast", "", "", "", ""],
+["CH-19", "CH", "Techniek en pand", "Vetput", "", "", "", ""],
+["VE-25", "VE", "Techniek en pand", "AED", "", "", "", ""],
+["VE-26", "VE", "Techniek en pand", "Groepenkast / meterkast", "", "", "", ""],
+["VE-27", "VE", "Techniek en pand", "Vetput", "", "", "", ""]];
+const VERGETEN=["Magnetron", "Planeetmenger", "Keukenmachine", "Thermoblender", "Salamander", "Grill", "Frituur", "Warmtelades of bordenwarmer", "Droogoven", "Smoker", "Vacumeermachine", "Poleermachine", "Smoothiemachine", "Koffiemolen", "Minibar of koelkast", "Televisie", "Terrasverwarmer", "Parasol", "Ventilator", "Ijsmachine", "Afwastafel of voorspoeldouche", "Waterkoker of ketel", "Hydrofoor of waterpomp", "Automatische deur", "Hoogwerker of gereedschap"];
+const RUIMTES=['Keuken','Bar en restaurant','Vergaderzalen','Hotel','Techniek en pand'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+
+/* opslag op de telefoon */
+let idb=null;const mem=new Map();
+const open=()=>new Promise(r=>{try{const q=indexedDB.open('gt-apparatuur',1);q.onupgradeneeded=()=>q.result.createObjectStore('d');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const tx=(m,f)=>new Promise((r,j)=>{const t=idb.transaction('d',m),q=f(t.objectStore('d'));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>j(t.error)});
+const put=async(k,v)=>{mem.set(k,v);if(idb)await tx('readwrite',s=>s.put(v,k))};
+const del=async k=>{mem.delete(k);if(idb)await tx('readwrite',s=>s.delete(k))};
+const get=async k=>mem.has(k)?mem.get(k):idb?tx('readonly',s=>s.get(k)):undefined;
+
+let st={wie:'',zaak:'',app:{},nieuw:[]};           // app[id] = antwoorden, nieuw = zelf toegevoegd
+let scherm='lijst',nu=null,thumbs={},bezig=false,klaarBestand=null;
+const bewaar=()=>put('stand',st).catch(()=>meld('Let op: opslaan op deze telefoon lukt niet. Maak ruimte vrij of verstuur nu.'));
+const alle=()=>[...L.map(a=>({id:a[0],z:a[1],r:a[2],n:a[3],m:a[4],j:a[5],o:a[6],s:a[7]})),...st.nieuw];
+const vanZaak=()=>alle().filter(a=>a.z===st.zaak);
+const zn=c=>(ZAKEN.find(z=>z[0]===c)||[])[1]||c;
+const A=id=>st.app[id]||(st.app[id]={f:{},x:[]});
+const gevuld=a=>a&&(Object.keys(a.f).some(k=>a.f[k])||a.foto1||a.foto2||(a.x||[]).length);
+const klaar=a=>a&&(a.f.staat==='Nee, is weg'||(a.foto1&&(a.foto2||a.f.plaatje)));
+const raak=id=>{const a=A(id);a.t=Date.now();a.door=st.wie||'';bewaar()};
+const teDoen=()=>vanZaak().filter(m=>gevuld(st.app[m.id])&&(!st.app[m.id].v||st.app[m.id].v<st.app[m.id].t));
+
+function kop(){
+ $('wie').innerHTML=['Dirk','Ben','Iemand anders'].map(n=>`<button type="button" data-wie="${n}" aria-pressed="${st.wie===n}">${n}</button>`).join('');
+ $('zaken').innerHTML=ZAKEN.map(z=>`<button class="zaak" type="button" data-z="${z[0]}" aria-pressed="${st.zaak===z[0]}" aria-label="${z[1]}"><img src="logo-${z[2]}.svg" alt="" onerror="this.onerror=null;this.src='logo-${z[2]}.png'"></button>`).join('');
+}
+async function toon(s,id){
+ scherm=s;nu=id||null;
+ for(const k of['lijst','form','zend'])$(k).hidden=k!==s;
+ $('kies').hidden=s!=='lijst';$('naarhome').hidden=s!=='lijst';$('terug').hidden=s==='lijst';
+ if(s==='lijst'){$('kop').textContent='Apparatuur vastleggen';$('sub').textContent='Loop de zaak rond, maak foto\'s en vul in wat je weet. Weet je iets niet? Laat het leeg.';kop();await lijst()}
+ if(s==='form')await form();
+ if(s==='zend')zend();
+ onder();scrollTo(0,0);
+}
+function onder(){
+ const n=teDoen().length,h=$('hoofd');
+ $('onder').hidden=scherm==='zend'||!st.zaak;
+ h.textContent=scherm==='form'?'Opslaan en verder':n?`Versturen (${n})`:'Nog niets om te versturen';
+ h.disabled=scherm==='lijst'&&!n;
+}
+const url=async k=>{if(!thumbs[k]){const b=await get(k);if(b)thumbs[k]=URL.createObjectURL(new Blob([b],{type:'image/jpeg'}))}return thumbs[k]||''};
+
+async function lijst(){
+ if(!st.zaak){$('lijst').innerHTML='<p class="leeg">Tik hierboven op je naam en op de zaak waar je nu bent.</p>';return}
+ const v=vanZaak(),k=v.filter(m=>klaar(st.app[m.id])).length;let h=`<div class="stand"><b>${k} van ${v.length} klaar</b><br>${esc(zn(st.zaak))}<div class="balk"><i style="width:${v.length?k/v.length*100:0}%"></i></div></div>`;
+ for(const r of RUIMTES){
+  const w=v.filter(m=>m.r===r);if(!w.length)continue;h+=`<h2>${r}</h2>`;
+  for(const m of w){const a=st.app[m.id],u=a&&a.foto1?await url(a.foto1):'';
+   const p=!gevuld(a)?'':a.v&&a.v>=a.t?'<span class="pil">Verstuurd</span>':klaar(a)?'<span class="pil">Klaar</span>':'<span class="pil half">Bezig</span>';
+   h+=`<button class="rij" type="button" data-id="${esc(m.id)}"><span class="fo">${u?`<img src="${u}" alt="">`:CAM}</span><span class="t"><b>${esc(a&&a.f.naam||m.n)}</b>${m.m?`<small>${esc(m.m)}</small>`:''}</span>${p}</button>`}
+ }
+ $('lijst').innerHTML=h+'<h2>Staat er iets niet bij?</h2><button class="extra" type="button" id="erbij">+ Apparaat toevoegen</button>';
+}
+
+const keuze=(n,t,o,sub,a)=>`<fieldset class="v"><legend>${t}${sub?`<small>${sub}</small>`:''}</legend><div class="k">${o.map((x,i)=>`<label><input type="radio" name="${n}" id="${n}${i}" value="${esc(x)}"${a.f[n]===x?' checked':''}><span>${esc(x)}</span></label>`).join('')}</div></fieldset>`;
+const tekst=(n,t,sub,a,ex='')=>`<div class="v"><label for="${n}">${t}${sub?`<small>${sub}</small>`:''}</label><input class="in" id="${n}" name="${n}" value="${esc(a.f[n])}" autocomplete="off" ${ex}></div>`;
+const fotovak=(k,t,u)=>`<label class="${u?'vol':''}">${u?`<img src="${u}" alt="${t}">`:CAM}<span>${u?'Opnieuw maken':t}</span><input class="vis" type="file" accept="image/*" data-foto="${k}" id="${k}"></label>`;
+async function form(){
+ const m=alle().find(x=>x.id===nu),a=A(nu),nieuw=!!m.eigen,f=$('form');
+ $('kop').textContent=nieuw?(a.f.naam||'Nieuw apparaat'):m.n;$('sub').textContent=zn(m.z)+' · '+m.r;
+ const weten=[m.m&&'Merk: '+m.m,m.j&&'Sinds: '+m.j,m.o&&'Onderhoud: '+m.o].filter(Boolean);
+ let h='';
+ if(nieuw)h+=tekst('naam','Wat is het?','',a,'list="ideeen" placeholder="Bijvoorbeeld magnetron"')+`<datalist id="ideeen">${VERGETEN.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`+
+  `<fieldset class="v"><legend>Waar staat het?</legend><div class="k">${RUIMTES.map((x,i)=>`<label><input type="radio" name="_ruimte" id="ru${i}" value="${x}"${m.r===x?' checked':''}><span>${x}</span></label>`).join('')}</div></fieldset>`;
+ else h+=(weten.length?`<div class="weet"><b>Dit weten we al</b>${esc(weten.join(' · '))}</div>`:'')+keuze('staat','Staat het er nog?',['Ja','Nee, is weg','Kan het niet vinden'],'',a);
+ h+=`<fieldset class="v"><legend>Foto's<small>Het typeplaatje is het plaatje met merk, type en serienummer. Zorg dat het scherp is.</small></legend><div class="foto2">${fotovak('foto1','Hele machine',a.foto1&&await url(a.foto1))}${fotovak('foto2','Typeplaatje',a.foto2&&await url(a.foto2))}</div><div class="meer" id="meer">`;
+ for(const k of a.x||[])h+=`<figure><img src="${await url(k)}" alt="Extra foto"><button type="button" data-weg="${k}" aria-label="Foto verwijderen">×</button></figure>`;
+ h+=`<label>+ Extra foto<input class="vis" type="file" accept="image/*" multiple data-foto="x" id="fotox"></label></div><div class="k" style="margin-top:12px"><label><input type="checkbox" name="plaatje" id="plaatje"${a.f.plaatje?' checked':''}><span>Geen typeplaatje te vinden</span></label></div></fieldset>`;
+ h+=tekst('aantal','Hoeveel staan er?','Zijn het er meer? Maak van elk typeplaatje een extra foto.',a,'inputmode="numeric" placeholder="1"');
+ h+=`<div class="twee">${tekst('merk','Merk','',a)}${tekst('type','Type','',a)}</div>`+tekst('serie','Serienummer','Niet nodig als het leesbaar op de foto staat.',a);
+ h+=tekst('sinds','Sinds wanneer staat het er?','Een jaartal is genoeg.',a,'inputmode="numeric" placeholder="Bijvoorbeeld 2019"')+keuze('sindszeker','Hoe zeker is dat jaar?',['Zeker','Ongeveer','Geen idee'],'',a);
+ h+=keuze('wie','Wie doet het onderhoud?',['Wij zelf','Een bedrijf','Niemand','Weet ik niet'],'',a)+`<div id="bedrijfvak"${a.f.wie==='Een bedrijf'?'':' hidden'}>${tekst('bedrijf','Welk bedrijf?','Staat vaak op een sticker op de machine.',a,`placeholder="${esc(m.o||'')}"`)}</div>`;
+ h+=tekst('beurt','Laatste onderhoud','Maand en jaar, bijvoorbeeld van de sticker.',a,'placeholder="Bijvoorbeeld maart 2026"');
+ h+=keuze('conditie','Hoe is de staat?',['Goed','Matig','Slecht','Kapot'],'',a)+keuze('nog','Hoe lang gaat het nog mee?',['Nu vervangen','1 jaar','2 tot 3 jaar','4 jaar of langer','Weet ik niet'],'Jouw inschatting.',a);
+ if(m.s==='koel')h+=tekst('koudemiddel','Koudemiddel en vulling','Staat op het typeplaatje, bijvoorbeeld R448A 1,1 kg.',a);
+ if(m.s==='cv')h+=tekst('kw','Vermogen in kW','Staat op het typeplaatje. Bij meer ketels: per ketel.',a);
+ h+=`<div class="v"><label for="opm">Verder nog iets?<small>Rare geluiden, lekkage, iets dat vaak stuk is.</small></label><textarea class="in" id="opm" name="opm">${esc(a.f.opm)}</textarea></div>`;
+ if(nieuw)h+='<button class="weg" type="button" id="verwijder">Dit apparaat verwijderen</button>';
+ f.innerHTML=h;
+}
+
+/* foto verkleinen, scherp genoeg voor het typeplaatje */
+async function klein(file,max){
+ const u=URL.createObjectURL(file);
+ try{
+  const i=new Image();await new Promise((r,j)=>{i.onload=r;i.onerror=()=>j(new Error('foto'));i.src=u});
+  const s=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(i.naturalWidth*s);c.height=Math.round(i.naturalHeight*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.84));if(!b)throw new Error('foto');return await b.arrayBuffer();
+ }finally{URL.revokeObjectURL(u)}
+}
+async function foto(inp){
+ const id=nu,a=A(id),soort=inp.dataset.foto,fs=[...inp.files];if(!fs.length)return;
+ bezig=true;$('hoofd').textContent='Foto opslaan…';$('hoofd').disabled=true;
+ try{
+  for(const file of fs){
+   const b=await klein(file,soort==='foto2'||soort==='x'?2200:1600),k='f-'+id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,6);
+   await put(k,b);
+   if(soort==='x')(a.x||(a.x=[])).push(k);else{if(a[soort])await del(a[soort]);a[soort]=k}
+  }
+  if(!a.f.staat&&!alle().find(x=>x.id===id).eigen)a.f.staat='Ja';
+  raak(id);
+ }catch(e){fout='Deze foto lukt niet. Maak hem opnieuw of kies een andere.'}
+ bezig=false;if(scherm==='form'&&nu===id){const y=scrollY;await form();scrollTo(0,y);if(fout){meld(fout);fout=''}}onder();$('hoofd').disabled=false;
+}
+let fout='';
+function meld(t){let m=$('melding');if(!m){m=document.createElement('p');m.id='melding';m.className='melding w';m.setAttribute('role','status');$('onder').prepend(m)}m.textContent=t;clearTimeout(meld.t);meld.t=setTimeout(()=>m.remove(),7000)}
+
+/* zip zonder compressie: foto's zijn al klein */
+const T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=T[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(files){
+ const e=new TextEncoder(),d=new Date(),tm=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,dt=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate(),uit=[],cd=[];let o=0,cl=0;
+ for(const[n,data]of files){
+  const u=new Uint8Array(data),nm=e.encode(n),c=crc(u),l=new DataView(new ArrayBuffer(30)),g=new DataView(new ArrayBuffer(46));
+  l.setUint32(0,0x04034b50,true);g.setUint32(0,0x02014b50,true);g.setUint16(4,20,true);
+  [[l,4],[g,6]].forEach(([v,p])=>{v.setUint16(p,20,true);v.setUint16(p+2,0x800,true);v.setUint16(p+4,0,true);v.setUint16(p+6,tm,true);v.setUint16(p+8,dt,true);v.setUint32(p+10,c,true);v.setUint32(p+14,u.length,true);v.setUint32(p+18,u.length,true);v.setUint16(p+22,nm.length,true)});
+  g.setUint32(42,o,true);uit.push(l.buffer,nm,u);cd.push(g.buffer,nm);o+=30+nm.length+u.length;cl+=46+nm.length;
+ }
+ const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,files.length,true);z.setUint16(10,files.length,true);z.setUint32(12,cl,true);z.setUint32(16,o,true);
+ return new Blob([...uit,...cd,z.buffer],{type:'application/zip'});
+}
+const net=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 .-]+/g,' ').replace(/ +/g,' ').trim().slice(0,60);
+async function pak(){
+ const lijst=teDoen(),bestanden=[],uit=[],d=new Date(),p=n=>String(n).padStart(2,'0');
+ for(const m of lijst){
+  const a=st.app[m.id],naam=net(m.id+' '+(a.f.naam||m.n)),fo=[];
+  const doe=async(k,t)=>{const b=k&&await get(k);if(b){const n=`fotos/${naam} - ${t}.jpg`;bestanden.push([n,b]);fo.push({soort:t,bestand:n})}};
+  await doe(a.foto1,'machine');await doe(a.foto2,'typeplaatje');let i=1;for(const k of a.x||[])await doe(k,'extra '+i++);
+  uit.push({id:m.id,zaak:zn(m.z),ruimte:m.r,naam:a.f.naam||m.n,nieuw:!!m.eigen,ingevuld_door:a.door||'',gewijzigd:new Date(a.t).toISOString(),antwoorden:a.f,fotos:fo});
+ }
+ const js={formaat:'gt-apparatuur-1',zaak:zn(st.zaak),gemaakt:d.toISOString(),door:st.wie||'',apparaten:uit};
+ bestanden.unshift(['gegevens.json',new TextEncoder().encode(JSON.stringify(js,null,1)).buffer]);
+ const naam=`Apparatuur ${net(zn(st.zaak))} ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())} ${net(st.wie||'')}`.trim()+'.zip';
+ return{naam,blob:zip(bestanden),ids:lijst.map(m=>m.id),t:Date.now()};
+}
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function zend(){
+ const n=teDoen(),half=n.filter(m=>!klaar(st.app[m.id])).length;klaarBestand=null;
+ $('kop').textContent='Versturen';$('sub').textContent=`${zn(st.zaak)}: ${n.length} ${n.length===1?'apparaat':'apparaten'}`;
+ $('zend').innerHTML=(half?`<p class="melding">${half} ${half===1?'apparaat mist':'apparaten missen'} nog een foto. Je mag ze toch versturen en later aanvullen.</p>`:'')+
+ `<section class="stap"><h2>1. Bewaar het bestand</h2><p>${ios?'Tik op de knop en kies <b>Bewaar in Bestanden</b>.':'Het bestand komt in je map <b>Downloads</b>.'}</p><button class="groot" type="button" id="maak">Bestand bewaren</button><p class="melding" id="maakt" role="status"></p></section>
+ <section class="stap"><h2>2. Upload het bestand</h2><p>Kies het bestand dat je net hebt bewaard en vul je naam in. Inloggen hoeft niet.</p><a class="groot" id="upl" href="${UPLOAD}" target="_blank" rel="noopener" aria-disabled="true">Uploadpagina openen</a></section>
+ <section class="stap"><h2>3. Gelukt?</h2><p>Zie je dat het bestand is geüpload? Vink het dan af.</p><button class="groot rand" type="button" id="gelukt" disabled>Ja, het is geüpload</button></section>`;
+ pak().then(b=>{klaarBestand=b}).catch(()=>{$('maakt').textContent='Het bestand maken lukt niet. Verstuur eerst een deel, of maak ruimte vrij op je telefoon.'});
+}
+async function maak(){
+ const t=$('maakt');if(!klaarBestand){t.textContent='Even wachten, de foto\'s worden ingepakt. Tik zo nog eens.';return}
+ const{naam,blob}=klaarBestand;let ok=false;
+ try{
+  const f=new File([blob],naam,{type:'application/zip'});
+  if(ios&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});ok=true}
+  else if(window.claude?.use){const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:naam,data:blob});ok=true}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=naam;document.body.append(a);a.click();a.remove();ok=true}
+ }catch(e){if(e&&e.name==='AbortError'){t.textContent='Niet bewaard. Tik nog eens als je verder wilt.';return}t.textContent='Bewaren lukt niet in dit venster. Open de pagina in Safari of Chrome.';return}
+ if(ok){t.textContent=`Bewaard als "${naam}" (${(blob.size/1048576).toFixed(1).replace('.',',')} MB).`;$('upl').setAttribute('aria-disabled','false');$('gelukt').disabled=false}
+}
+
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.wie){st.wie=b.dataset.wie;bewaar();kop()}
+ else if(b.dataset.z){st.zaak=b.dataset.z;bewaar();toon('lijst')}
+ else if(b.dataset.id)toon('form',b.dataset.id);
+ else if(b.id==='erbij'){const id=st.zaak+'-N'+Date.now().toString(36);st.nieuw.push({id,z:st.zaak,r:'Keuken',n:'Nieuw apparaat',m:'',j:'',o:'',s:'',eigen:1});bewaar();toon('form',id)}
+ else if(b.dataset.weg){const a=A(nu);a.x=a.x.filter(k=>k!==b.dataset.weg);await del(b.dataset.weg);raak(nu);const y=scrollY;await form();scrollTo(0,y)}
+ else if(b.id==='verwijder'){if(b.dataset.zeker){const a=A(nu);for(const k of[a.foto1,a.foto2,...(a.x||[])])if(k)await del(k);delete st.app[nu];st.nieuw=st.nieuw.filter(m=>m.id!==nu);bewaar();toon('lijst')}else{b.dataset.zeker=1;b.textContent='Zeker weten? Tik nog eens'}}
+ else if(b.id==='terug')sluit();
+ else if(b.id==='hoofd'){if(scherm==='form')sluit();else toon('zend')}
+ else if(b.id==='maak')maak();
+ else if(b.id==='gelukt'){for(const i of klaarBestand.ids)if(st.app[i])st.app[i].v=klaarBestand.t;await bewaar();await toon('lijst');meld('Top, bedankt! Dit staat nu bij de administratie.')}
+});
+function sluit(){const m=nu&&st.nieuw.find(x=>x.id===nu);if(m&&!gevuld(st.app[nu])){st.nieuw=st.nieuw.filter(x=>x!==m);delete st.app[nu];bewaar()}toon('lijst')}
+$('form').addEventListener('input',e=>{
+ const t=e.target;if(t.type==='file')return;const a=A(nu);
+ if(t.name==='_ruimte'){st.nieuw.find(m=>m.id===nu).r=t.value;$('sub').textContent=zn(st.zaak)+' · '+t.value;bewaar();return}
+ a.f[t.name]=t.type==='checkbox'?(t.checked?'ja':''):t.value.slice(0,1500);
+ if(t.name==='naam')$('kop').textContent=t.value||'Nieuw apparaat';
+ if(t.name==='wie')$('bedrijfvak').hidden=t.value!=='Een bedrijf';
+ a.t=Date.now();a.door=st.wie||'';clearTimeout(form.t);form.t=setTimeout(bewaar,250);
+});
+$('form').addEventListener('change',e=>{if(e.target.type==='file')foto(e.target)});
+addEventListener('pagehide',()=>{if(st.zaak)bewaar()});
+
+(async()=>{
+ kop();idb=await open();
+ try{const s=await get('stand');if(s)st=Object.assign(st,s)}catch(e){}
+ const h=ZAKEN.find(z=>'#'+z[2]===location.hash);if(h)st.zaak=h[0];
+ try{navigator.storage?.persist?.()}catch(e){}
+ toon('lijst');
+})();
+}
+</script>
+</body>
+</html>
