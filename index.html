@@ -72,11 +72,19 @@ main{max-width:640px;margin:0 auto;padding:18px 16px 8px}
 .mgmt .knop{border-left:5px solid var(--petrol)}
 .mgmt .knop svg{color:var(--petrol)}
 .mgmt[hidden]{display:none}
+.overig{max-width:640px;margin:0 auto;padding:6px 16px 0}
+.overig h2{font-size:20px;margin:14px 0 10px}
+.knop.breed{flex-direction:row;align-items:center;gap:16px;min-height:84px}
+.knop.breed svg{flex:none}
 .mwrap{max-width:640px;margin:0 auto;padding:12px 16px 0}
 .mbtn{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--petrol);background:transparent;color:var(--petrol);font:600 16px "Schibsted Grotesk",system-ui,sans-serif;cursor:pointer}
 :root{--petrol-ink:light-dark(#1F5A5F,#7fc3c9)}.mbtn,.mgmt h2{color:var(--petrol-ink)}
 .mbtn:focus-visible{outline:3px solid var(--petrol);outline-offset:2px}
 </style>
+<section class="overig" aria-labelledby="ovkop">
+  <h2 id="ovkop">Overig</h2>
+  <a class="knop breed" href="apparatuur.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><div><b>Apparatuur vastleggen</b><span>Voor Dirk en Ben: foto's en gegevens per machine</span></div></a>
+</section>
 <div class="mwrap"><button type="button" id="mBtn" class="mbtn" aria-expanded="false" aria-controls="mgmt">Bedrijfsleider? Ziekmelding en HR</button></div>
 <section class="mgmt" id="mgmt" hidden>
   <h2>Alleen bedrijfsleiders</h2>
