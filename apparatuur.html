@@ -334,7 +334,7 @@ async function klein(file,max){
   const i=new Image();await new Promise((r,j)=>{i.onload=r;i.onerror=()=>j(new Error('foto'));i.src=u});
   const s=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');
   c.width=Math.round(i.naturalWidth*s);c.height=Math.round(i.naturalHeight*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);
-  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.84));if(!b)throw new Error('foto');return await b.arrayBuffer();
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));if(!b)throw new Error('foto');return await b.arrayBuffer();
  }finally{URL.revokeObjectURL(u)}
 }
 async function foto(inp){
@@ -342,7 +342,7 @@ async function foto(inp){
  bezig=true;$('hoofd').textContent='Foto opslaan…';$('hoofd').disabled=true;
  try{
   for(const file of fs){
-   const b=await klein(file,soort==='foto2'||soort==='x'?2200:1600),k='f-'+id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,6);
+   const b=await klein(file,soort==='foto2'?2000:1500),k='f-'+id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,6);
    await put(k,b);
    if(soort==='x')(a.x||(a.x=[])).push(k);else{if(a[soort])await del(a[soort]);a[soort]=k}
   }
@@ -369,8 +369,16 @@ function zip(files){
  return new Blob([...uit,...cd,z.buffer],{type:'application/zip'});
 }
 const net=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 .-]+/g,' ').replace(/ +/g,' ').trim().slice(0,60);
+/* per bestand hooguit 8,5 MB, anders kan de administratie het niet automatisch verwerken */
+const MAXB=8.5*1048576;
+async function verdeel(){
+ const delen=[[]];let som=0;
+ for(const m of teDoen()){const a=st.app[m.id];let n=2000;for(const k of[a.foto1,a.foto2,...(a.x||[])]){const b=k&&await get(k);if(b)n+=b.byteLength}
+  if(som&&som+n>MAXB){delen.push([]);som=0}delen[delen.length-1].push(m);som+=n}
+ return delen;
+}
 async function pak(){
- const lijst=teDoen(),bestanden=[],uit=[],d=new Date(),p=n=>String(n).padStart(2,'0');
+ const delen=await verdeel(),lijst=delen[0],bestanden=[],uit=[],d=new Date(),p=n=>String(n).padStart(2,'0');
  for(const m of lijst){
   const a=st.app[m.id],naam=net(m.id+' '+(a.f.naam||m.n)),fo=[];
   const doe=async(k,t)=>{const b=k&&await get(k);if(b){const n=`fotos/${naam} - ${t}.jpg`;bestanden.push([n,b]);fo.push({soort:t,bestand:n})}};
@@ -379,18 +387,18 @@ async function pak(){
  }
  const js={formaat:'gt-apparatuur-1',zaak:zn(st.zaak),gemaakt:d.toISOString(),door:st.wie||'',apparaten:uit};
  bestanden.unshift(['gegevens.json',new TextEncoder().encode(JSON.stringify(js,null,1)).buffer]);
- const naam=`Apparatuur ${net(zn(st.zaak))} ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())} ${net(st.wie||'')}`.trim()+'.zip';
- return{naam,blob:zip(bestanden),ids:lijst.map(m=>m.id),t:Date.now()};
+ const naam=`Apparatuur ${net(zn(st.zaak))} ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())} ${net(st.wie||'')}`.trim()+(delen.length>1?` nog ${delen.length-1} te gaan`:'')+'.zip';
+ return{naam,blob:zip(bestanden),ids:lijst.map(m=>m.id),t:Date.now(),delen:delen.length};
 }
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function zend(){
  const n=teDoen(),half=n.filter(m=>!klaar(st.app[m.id])).length;klaarBestand=null;
  $('kop').textContent='Versturen';$('sub').textContent=`${zn(st.zaak)}: ${n.length} ${n.length===1?'apparaat':'apparaten'}`;
- $('zend').innerHTML=(half?`<p class="melding">${half} ${half===1?'apparaat mist':'apparaten missen'} nog een foto. Je mag ze toch versturen en later aanvullen.</p>`:'')+
+ $('zend').innerHTML='<p class="melding" id="delen" hidden></p>'+(half?`<p class="melding">${half} ${half===1?'apparaat mist':'apparaten missen'} nog een foto. Je mag ze toch versturen en later aanvullen.</p>`:'')+
  `<section class="stap"><h2>1. Bewaar het bestand</h2><p>${ios?'Tik op de knop en kies <b>Bewaar in Bestanden</b>.':'Het bestand komt in je map <b>Downloads</b>.'}</p><button class="groot" type="button" id="maak">Bestand bewaren</button><p class="melding" id="maakt" role="status"></p></section>
  <section class="stap"><h2>2. Upload het bestand</h2><p>Kies het bestand dat je net hebt bewaard en vul je naam in. Inloggen hoeft niet.</p><a class="groot" id="upl" href="${UPLOAD}" target="_blank" rel="noopener" aria-disabled="true">Uploadpagina openen</a></section>
  <section class="stap"><h2>3. Gelukt?</h2><p>Zie je dat het bestand is geüpload? Vink het dan af.</p><button class="groot rand" type="button" id="gelukt" disabled>Ja, het is geüpload</button></section>`;
- pak().then(b=>{klaarBestand=b}).catch(()=>{$('maakt').textContent='Het bestand maken lukt niet. Verstuur eerst een deel, of maak ruimte vrij op je telefoon.'});
+ pak().then(b=>{klaarBestand=b;if(b.delen>1){$('delen').hidden=false;$('delen').textContent=`Veel foto's, dus dit gaat in ${b.delen} bestanden. Doe stap 1 tot en met 3 per bestand; daarna komt het volgende vanzelf.`}}).catch(()=>{$('maakt').textContent='Het bestand maken lukt niet. Verstuur eerst een deel, of maak ruimte vrij op je telefoon.'});
 }
 async function maak(){
  const t=$('maakt');if(!klaarBestand){t.textContent='Even wachten, de foto\'s worden ingepakt. Tik zo nog eens.';return}
@@ -415,7 +423,7 @@ document.addEventListener('click',async e=>{
  else if(b.id==='terug')sluit();
  else if(b.id==='hoofd'){if(scherm==='form')sluit();else toon('zend')}
  else if(b.id==='maak')maak();
- else if(b.id==='gelukt'){for(const i of klaarBestand.ids)if(st.app[i])st.app[i].v=klaarBestand.t;await bewaar();await toon('lijst');meld('Top, bedankt! Dit staat nu bij de administratie.')}
+ else if(b.id==='gelukt'){for(const i of klaarBestand.ids)if(st.app[i])st.app[i].v=klaarBestand.t;await bewaar();const nog=klaarBestand.delen-1;if(nog>0){await toon('zend');scrollTo(0,0);meld(`Dat bestand is klaar. Nog ${nog} te gaan.`)}else{await toon('lijst');meld('Top, bedankt! Dit staat nu bij de administratie.')}}
 });
 function sluit(){const m=nu&&st.nieuw.find(x=>x.id===nu);if(m&&!gevuld(st.app[nu])){st.nieuw=st.nieuw.filter(x=>x!==m);delete st.app[nu];bewaar()}toon('lijst')}
 $('form').addEventListener('input',e=>{
