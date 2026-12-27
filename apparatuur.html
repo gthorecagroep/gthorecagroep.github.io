@@ -119,7 +119,7 @@ textarea.in{min-height:92px;resize:vertical}
 {
 const UPLOAD='https://mijntorpedoloods.sharepoint.com/:f:/g/IgC_VxdFIrTdS54BD2BSaCptAYJ0kv8G2VXDbQ71osk84Ps';
 const API='https://apparatuur-ontvangst.andreas-09f.workers.dev';
-const DIRECT=false||new URLSearchParams(location.search).has('proef');   // true = een knop Versturen, zonder uploadpagina
+const DIRECT=true||new URLSearchParams(location.search).has('proef');   // true = een knop Versturen, zonder uploadpagina
 const ZAKEN=[['MTL','Torpedoloods','mtl'],['HA','Hotel Amerika','ha'],['HB','Belvédère','hb'],['CH','Chapter','ch'],['VE','Villa Elzenhagen','ve']];
 // id, zaak, ruimte, naam, merk, aanschaf, onderhoud door, soort
 const L=[
