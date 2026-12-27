@@ -118,6 +118,8 @@ textarea.in{min-height:92px;resize:vertical}
 <script>
 {
 const UPLOAD='https://mijntorpedoloods.sharepoint.com/:f:/g/IgC_VxdFIrTdS54BD2BSaCptAYJ0kv8G2VXDbQ71osk84Ps';
+const API='https://apparatuur-ontvangst.andreas-09f.workers.dev';
+const DIRECT=false||new URLSearchParams(location.search).has('proef');   // true = een knop Versturen, zonder uploadpagina
 const ZAKEN=[['MTL','Torpedoloods','mtl'],['HA','Hotel Amerika','ha'],['HB','Belvédère','hb'],['CH','Chapter','ch'],['VE','Villa Elzenhagen','ve']];
 // id, zaak, ruimte, naam, merk, aanschaf, onderhoud door, soort
 const L=[
@@ -268,7 +270,7 @@ const raak=id=>{const a=A(id);a.t=Date.now();a.door=st.wie||'';bewaar()};
 const teDoen=()=>vanZaak().filter(m=>gevuld(st.app[m.id])&&(!st.app[m.id].v||st.app[m.id].v<st.app[m.id].t));
 
 function kop(){
- $('wie').innerHTML=['Dirk','Ben','Iemand anders'].map(n=>`<button type="button" data-wie="${n}" aria-pressed="${st.wie===n}">${n}</button>`).join('');
+ $('wie').innerHTML=['Dirk','Ben','Andreas','Iemand anders'].map(n=>`<button type="button" data-wie="${n}" aria-pressed="${st.wie===n}">${n}</button>`).join('');
  $('zaken').innerHTML=ZAKEN.map(z=>`<button class="zaak" type="button" data-z="${z[0]}" aria-pressed="${st.zaak===z[0]}" aria-label="${z[1]}"><img src="logo-${z[2]}.svg" alt="" onerror="this.onerror=null;this.src='logo-${z[2]}.png'"></button>`).join('');
 }
 async function toon(s,id){
@@ -370,7 +372,7 @@ function zip(files){
 }
 const net=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 .-]+/g,' ').replace(/ +/g,' ').trim().slice(0,60);
 /* per bestand hooguit 8,5 MB, anders kan de administratie het niet automatisch verwerken */
-const MAXB=8.5*1048576;
+const MAXB=(DIRECT?3:8.5)*1048576;
 async function verdeel(){
  const delen=[[]];let som=0;
  for(const m of teDoen()){const a=st.app[m.id];let n=2000;for(const k of[a.foto1,a.foto2,...(a.x||[])]){const b=k&&await get(k);if(b)n+=b.byteLength}
@@ -383,15 +385,55 @@ async function pak(){
   const a=st.app[m.id],naam=net(m.id+' '+(a.f.naam||m.n)),fo=[];
   const doe=async(k,t)=>{const b=k&&await get(k);if(b){const n=`fotos/${naam} - ${t}.jpg`;bestanden.push([n,b]);fo.push({soort:t,bestand:n})}};
   await doe(a.foto1,'machine');await doe(a.foto2,'typeplaatje');let i=1;for(const k of a.x||[])await doe(k,'extra '+i++);
-  uit.push({id:m.id,zaak:zn(m.z),ruimte:m.r,naam:a.f.naam||m.n,nieuw:!!m.eigen,ingevuld_door:a.door||'',gewijzigd:new Date(a.t).toISOString(),antwoorden:a.f,fotos:fo});
+  uit.push({id:m.id,zaak:zn(m.z),ruimte:m.r,naam:a.f.naam||m.n,nieuw:!!m.eigen,ingevuld_door:a.door||st.wie||'',gewijzigd:new Date(a.t).toISOString(),antwoorden:a.f,fotos:fo});
  }
  const js={formaat:'gt-apparatuur-1',zaak:zn(st.zaak),gemaakt:d.toISOString(),door:st.wie||'',apparaten:uit};
  bestanden.unshift(['gegevens.json',new TextEncoder().encode(JSON.stringify(js,null,1)).buffer]);
- const naam=`Apparatuur ${net(zn(st.zaak))} ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())} ${net(st.wie||'')}`.trim()+(delen.length>1?` nog ${delen.length-1} te gaan`:'')+'.zip';
+ const naam=`Apparatuur ${net(zn(st.zaak))} ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())} ${net(st.wie||'')}`.trim()+(DIRECT?' '+Math.random().toString(36).slice(2,8):delen.length>1?` nog ${delen.length-1} te gaan`:'')+'.zip';
  return{naam,blob:zip(bestanden),ids:lijst.map(m=>m.id),t:Date.now(),delen:delen.length};
 }
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+/* rechtstreeks versturen: pas 'Verstuurd' als de ontvangst bevestigd is */
+let bezigZend=false;
+function zendDirect(){
+ const n=teDoen(),half=n.filter(m=>!klaar(st.app[m.id])).length;klaarBestand=null;
+ $('kop').textContent='Versturen';$('sub').textContent=`${zn(st.zaak)}: ${n.length} ${n.length===1?'apparaat':'apparaten'}`;
+ $('zend').innerHTML=`<section class="stap"><h2>Klaar om te versturen</h2><p>${half?`${half} ${half===1?'apparaat mist':'apparaten missen'} nog een foto. Je mag ze toch versturen en later aanvullen.`:'Alles staat klaar. Eén tik en het is weg.'}</p><button class="groot" type="button" id="nu">Nu versturen</button><div class="balk" id="zbalk" hidden><i style="width:0%"></i></div><p class="melding" id="zmeld" role="status"></p></section>`;
+}
+function stuur(b){return new Promise((r,j)=>{
+ const x=new XMLHttpRequest();x.open('POST',API+'/inzending?naam='+encodeURIComponent(b.naam));x.timeout=180000;x.setRequestHeader('content-type','application/zip');
+ x.upload.onprogress=e=>{if(e.lengthComputable)b.voort(e.loaded/e.total)};
+ x.onload=()=>{let d={};try{d=JSON.parse(x.responseText)}catch(e){}(x.status===200||x.status===201)&&d.ok===true?r():j(new Error('s'+x.status))};
+ x.onerror=x.ontimeout=()=>j(new Error('net'));x.send(b.blob)})}
+async function verstuurNu(){
+ if(bezigZend)return;bezigZend=true;
+ const k=$('nu'),t=$('zmeld'),bk=$('zbalk'),tot=teDoen().length;let wacht=null;
+ k.disabled=true;k.textContent='Versturen…';$('terug').disabled=true;bk.hidden=false;t.textContent='Laat dit scherm open.';
+ try{wacht=await navigator.wakeLock?.request('screen')}catch(e){}
+ try{
+  for(let v=0;teDoen().length&&v<200;v++){
+   const af=tot-teDoen().length;
+   const b=klaarBestand||(klaarBestand=await pak());
+   b.voort=p=>{bk.firstElementChild.style.width=(af+p*b.ids.length)/tot*100+'%'};
+   let fout=null;
+   for(let i=0;i<3;i++){try{await stuur(b);fout=null;break}catch(e){fout=e;if(!/^(net|s5|s429)/.test(e.message))break;if(i<2)await new Promise(r=>setTimeout(r,API_WACHT*(i+1)))}}
+   if(fout)throw fout;
+   for(const i of b.ids)if(st.app[i])st.app[i].v=b.t;
+   klaarBestand=null;await bewaar();
+   t.textContent=`${tot-teDoen().length} van ${tot} verstuurd. Laat dit scherm open.`;
+  }
+  $('sub').textContent=zn(st.zaak);
+  $('zend').innerHTML=`<section class="stap"><h2>Gelukt, bedankt!</h2><p>${tot} ${tot===1?'apparaat is':'apparaten zijn'} binnen. Je hoeft verder niets te doen.</p><button class="groot" type="button" id="verder">Terug naar de lijst</button></section>`;
+ }catch(e){
+  const net=e.message==='net',over=teDoen().length;
+  t.textContent=(net?'Geen goed bereik.':'Versturen lukt nu niet.')+` Er ${over===1?'staat nog 1 apparaat':`staan nog ${over} apparaten`} klaar. Alles is bewaard op je telefoon. ${net?'Loop naar een plek met beter bereik en probeer het opnieuw.':'Probeer het straks opnieuw.'}`;
+  k.disabled=false;k.textContent='Opnieuw proberen';
+ }
+ $('terug').disabled=false;bezigZend=false;try{wacht?.release()}catch(e){}
+}
+const API_WACHT=2000;
 function zend(){
+ if(DIRECT)return zendDirect();
  const n=teDoen(),half=n.filter(m=>!klaar(st.app[m.id])).length;klaarBestand=null;
  $('kop').textContent='Versturen';$('sub').textContent=`${zn(st.zaak)}: ${n.length} ${n.length===1?'apparaat':'apparaten'}`;
  $('zend').innerHTML='<p class="melding" id="delen" hidden></p>'+(half?`<p class="melding">${half} ${half===1?'apparaat mist':'apparaten missen'} nog een foto. Je mag ze toch versturen en later aanvullen.</p>`:'')+
@@ -421,7 +463,9 @@ document.addEventListener('click',async e=>{
  else if(b.dataset.weg){const a=A(nu);a.x=a.x.filter(k=>k!==b.dataset.weg);await del(b.dataset.weg);raak(nu);const y=scrollY;await form();scrollTo(0,y)}
  else if(b.id==='verwijder'){if(b.dataset.zeker){const a=A(nu);for(const k of[a.foto1,a.foto2,...(a.x||[])])if(k)await del(k);delete st.app[nu];st.nieuw=st.nieuw.filter(m=>m.id!==nu);bewaar();toon('lijst')}else{b.dataset.zeker=1;b.textContent='Zeker weten? Tik nog eens'}}
  else if(b.id==='terug')sluit();
- else if(b.id==='hoofd'){if(scherm==='form')sluit();else toon('zend')}
+ else if(b.id==='hoofd'){if(scherm==='form')sluit();else if(!st.wie){meld('Tik eerst bovenaan op je naam.');$('wie').scrollIntoView({block:'center'})}else toon('zend')}
+ else if(b.id==='nu')verstuurNu();
+ else if(b.id==='verder')toon('lijst');
  else if(b.id==='maak')maak();
  else if(b.id==='gelukt'){for(const i of klaarBestand.ids)if(st.app[i])st.app[i].v=klaarBestand.t;await bewaar();const nog=klaarBestand.delen-1;if(nog>0){await toon('zend');scrollTo(0,0);meld(`Dat bestand is klaar. Nog ${nog} te gaan.`)}else{await toon('lijst');meld('Top, bedankt! Dit staat nu bij de administratie.')}}
 });
