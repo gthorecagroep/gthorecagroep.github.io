@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Apparatuur vastleggen</title>
-<meta name="claude:search" content="Een mobiel formulier waarmee je per horecazaak alle apparatuur langsloopt: foto van de machine, foto van het typeplaatje, sinds wanneer hij er staat, wie het onderhoud doet, hoe lang hij nog meegaat. Bewaart alles op de telefoon en maakt er één bestand van om te uploaden.">
+<meta name="claude:search" content="Een mobiel formulier waarmee je per horecazaak alle apparatuur langsloopt: foto van de machine, foto van het typeplaatje, sinds wanneer hij er staat, wie het onderhoud doet, hoe lang hij nog meegaat. Bewaart alles op de telefoon, verstuurt met één knop en toont wat collega's al hebben ingezonden.">
 <meta name="apple-mobile-web-app-title" content="Apparatuur">
 <meta name="theme-color" content="#2b2417">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -72,6 +72,8 @@ h2{font-size:20px;margin:22px 0 8px}
 #form{padding-top:6px}
 .weet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:15px}
 .weet b{display:block}
+.weet.al{display:flex;gap:12px;align-items:center;border-color:var(--ok)}
+.weet.al img{width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none}
 .v{border:0;padding:0;margin:22px 0 0}
 .v>legend,.v>label{font-weight:800;font-size:17px;padding:0;margin:0 0 8px;display:block;line-height:1.25}
 .v small{display:block;color:var(--mute);font-size:14px;font-weight:400;margin-top:2px}
@@ -260,8 +262,39 @@ const get=async k=>mem.has(k)?mem.get(k):idb?tx('readonly',s=>s.get(k)):undefine
 let st={wie:'',zaak:'',app:{},nieuw:[]};           // app[id] = antwoorden, nieuw = zelf toegevoegd
 let scherm='lijst',nu=null,thumbs={},bezig=false,klaarBestand=null;
 const bewaar=()=>put('stand',st).catch(()=>meld('Let op: opslaan op deze telefoon lukt niet. Maak ruimte vrij of verstuur nu.'));
-const alle=()=>[...L.map(a=>({id:a[0],z:a[1],r:a[2],n:a[3],m:a[4],j:a[5],o:a[6],s:a[7]})),...st.nieuw];
+const alle=()=>[...L.map(a=>({id:a[0],z:a[1],r:a[2],n:a[3],m:a[4],j:a[5],o:a[6],s:a[7]})),...st.nieuw,...erbij()];
+/* wat iedereen al heeft ingezonden: kleine foto's, ook bewaard op de telefoon voor als er geen bereik is */
+let gem={},ged={},haal=0;                            // gem[bestand] = apparaten, ged[id] = nieuwste inzending
+function deel(){ged={};for(const l of Object.values(gem))for(const g of l)if(!ged[g.id]||ged[g.id].t<=g.t)ged[g.id]={...g,f:g.f||ged[g.id]?.f}}
+async function kleintje(m){
+ const a=st.app[m.id];let f='';
+ try{const b=a.foto1&&await get(a.foto1);if(b)f='data:image/jpeg;base64,'+btoa(String.fromCharCode(...new Uint8Array(await klein(new Blob([b],{type:'image/jpeg'}),240))))}catch(e){}
+ return{id:m.id,t:a.t,k:klaar(a)?1:0,...(m.eigen||m.ander?{n:a.f.naam||m.n,r:m.r}:{}),...(f?{f}:{})};
+}
+/* al verstuurd vanaf deze telefoon, maar nog niet zichtbaar voor de rest: alsnog aanvullen */
+async function vulAan(){
+ const mis=alle().filter(m=>{const a=st.app[m.id];return a&&a.v&&a.v>=a.t&&gevuld(a)&&!ged[m.id]}).slice(0,60);if(!mis.length)return 0;
+ const l=[];for(const m of mis)l.push(await kleintje(m));
+ const naam=`Apparatuur aanvulling ${new Date().toISOString().slice(0,16).replace('T',' ').replace(':','')} ${Math.random().toString(36).slice(2,8)}.json`;
+ const r=await fetch(API+'/klein?naam='+encodeURIComponent(naam),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(l)});
+ if(!r.ok)return 0;gem[naam]=l;return 1;
+}
+async function haalGemeld(){
+ if(haal)return;haal=1;
+ try{
+  const j=async u=>{const r=await fetch(API+u,{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
+  const namen=await j('/gemeld'),mis=namen.filter(n=>!gem[n]);let nieuw=mis.length;
+  for(const n of Object.keys(gem))if(!namen.includes(n)){delete gem[n];nieuw++}
+  while(mis.length)await Promise.all(mis.splice(0,5).map(async n=>{try{gem[n]=await j('/gemeld?naam='+encodeURIComponent(n))}catch(e){}}));
+  if(nieuw)deel();
+  if(namen.every(n=>gem[n])&&!bezigZend&&await vulAan()){nieuw++;deel()}
+  if(nieuw){put('gemeld',gem).catch(()=>{});if(scherm==='lijst'&&st.zaak){const y=scrollY;await lijst();scrollTo(0,y)}}
+ }catch(e){}
+ haal=0;
+}
+const erbij=()=>Object.values(ged).filter(g=>g.n&&!st.nieuw.some(m=>m.id===g.id)).map(g=>({id:g.id,z:g.id.split('-')[0],r:RUIMTES.includes(g.r)?g.r:'Keuken',n:g.n,m:'',j:'',o:'',s:'',ander:1}));
 const vanZaak=()=>alle().filter(a=>a.z===st.zaak);
+const af=m=>klaar(st.app[m.id])||(!gevuld(st.app[m.id])&&ged[m.id]?.k);
 const zn=c=>(ZAKEN.find(z=>z[0]===c)||[])[1]||c;
 const A=id=>st.app[id]||(st.app[id]={f:{},x:[]});
 const gevuld=a=>a&&(Object.keys(a.f).some(k=>a.f[k])||a.foto1||a.foto2||(a.x||[]).length);
@@ -292,11 +325,11 @@ const url=async k=>{if(!thumbs[k]){const b=await get(k);if(b)thumbs[k]=URL.creat
 
 async function lijst(){
  if(!st.zaak){$('lijst').innerHTML='<p class="leeg">Tik hierboven op je naam en op de zaak waar je nu bent.</p>';return}
- const v=vanZaak(),k=v.filter(m=>klaar(st.app[m.id])).length;let h=`<div class="stand"><b>${k} van ${v.length} klaar</b><br>${esc(zn(st.zaak))}<div class="balk"><i style="width:${v.length?k/v.length*100:0}%"></i></div></div>`;
+ const v=vanZaak(),k=v.filter(af).length;let h=`<div class="stand"><b>${k} van ${v.length} klaar</b><br>${esc(zn(st.zaak))}<div class="balk"><i style="width:${v.length?k/v.length*100:0}%"></i></div></div>`;
  for(const r of RUIMTES){
   const w=v.filter(m=>m.r===r);if(!w.length)continue;h+=`<h2>${r}</h2>`;
-  for(const m of w){const a=st.app[m.id],u=a&&a.foto1?await url(a.foto1):'';
-   const p=!gevuld(a)?'':a.v&&a.v>=a.t?'<span class="pil">Verstuurd</span>':klaar(a)?'<span class="pil">Klaar</span>':'<span class="pil half">Bezig</span>';
+  for(const m of w){const a=st.app[m.id],g=ged[m.id],u=(a&&a.foto1?await url(a.foto1):'')||g&&g.f||'';
+   const p=!gevuld(a)?(g?'<span class="pil">Verstuurd</span>':''):a.v&&a.v>=a.t?'<span class="pil">Verstuurd</span>':klaar(a)?'<span class="pil">Klaar</span>':'<span class="pil half">Bezig</span>';
    h+=`<button class="rij" type="button" data-id="${esc(m.id)}"><span class="fo">${u?`<img src="${u}" alt="">`:CAM}</span><span class="t"><b>${esc(a&&a.f.naam||m.n)}</b>${m.m?`<small>${esc(m.m)}</small>`:''}</span>${p}</button>`}
  }
  $('lijst').innerHTML=h+'<h2>Staat er iets niet bij?</h2><button class="extra" type="button" id="erbij">+ Apparaat toevoegen</button>';
@@ -312,7 +345,7 @@ async function form(){
  let h='';
  if(nieuw)h+=tekst('naam','Wat is het?','',a,'list="ideeen" placeholder="Bijvoorbeeld magnetron"')+`<datalist id="ideeen">${VERGETEN.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`+
   `<fieldset class="v"><legend>Waar staat het?</legend><div class="k">${RUIMTES.map((x,i)=>`<label><input type="radio" name="_ruimte" id="ru${i}" value="${x}"${m.r===x?' checked':''}><span>${x}</span></label>`).join('')}</div></fieldset>`;
- else h+=(weten.length?`<div class="weet"><b>Dit weten we al</b>${esc(weten.join(' · '))}</div>`:'')+keuze('staat','Staat het er nog?',['Ja','Nee, is weg','Kan het niet vinden'],'',a);
+ else h+=(ged[nu]?`<div class="weet al">${ged[nu].f?`<img src="${esc(ged[nu].f)}" alt="Ingezonden foto van de machine">`:''}<span><b>Al ingezonden</b>Klopt er iets niet of mist er wat? Vul het hier aan en verstuur het opnieuw.</span></div>`:'')+(weten.length?`<div class="weet"><b>Dit weten we al</b>${esc(weten.join(' · '))}</div>`:'')+keuze('staat','Staat het er nog?',['Ja','Nee, is weg','Kan het niet vinden'],'',a);
  h+=`<fieldset class="v"><legend>Foto's<small>Het typeplaatje is het plaatje met merk, type en serienummer. Zorg dat het scherp is.</small></legend><div class="foto2">${fotovak('foto1','Hele machine',a.foto1&&await url(a.foto1))}${fotovak('foto2','Typeplaatje',a.foto2&&await url(a.foto2))}</div><div class="meer" id="meer">`;
  for(const k of a.x||[])h+=`<figure><img src="${await url(k)}" alt="Extra foto"><button type="button" data-weg="${k}" aria-label="Foto verwijderen">×</button></figure>`;
  h+=`<label>+ Extra foto<input class="vis" type="file" accept="image/*" multiple data-foto="x" id="fotox"></label></div><div class="k" style="margin-top:12px"><label><input type="checkbox" name="plaatje" id="plaatje"${a.f.plaatje?' checked':''}><span>Geen typeplaatje te vinden</span></label></div></fieldset>`;
@@ -380,13 +413,15 @@ async function verdeel(){
  return delen;
 }
 async function pak(){
- const delen=await verdeel(),lijst=delen[0],bestanden=[],uit=[],d=new Date(),p=n=>String(n).padStart(2,'0');
+ const delen=await verdeel(),lijst=delen[0],bestanden=[],uit=[],mini=[],d=new Date(),p=n=>String(n).padStart(2,'0');
  for(const m of lijst){
   const a=st.app[m.id],naam=net(m.id+' '+(a.f.naam||m.n)),fo=[];
   const doe=async(k,t)=>{const b=k&&await get(k);if(b){const n=`fotos/${naam} - ${t}.jpg`;bestanden.push([n,b]);fo.push({soort:t,bestand:n})}};
   await doe(a.foto1,'machine');await doe(a.foto2,'typeplaatje');let i=1;for(const k of a.x||[])await doe(k,'extra '+i++);
-  uit.push({id:m.id,zaak:zn(m.z),ruimte:m.r,naam:a.f.naam||m.n,nieuw:!!m.eigen,ingevuld_door:a.door||st.wie||'',gewijzigd:new Date(a.t).toISOString(),antwoorden:a.f,fotos:fo});
+  mini.push(await kleintje(m));
+  uit.push({id:m.id,zaak:zn(m.z),ruimte:m.r,naam:a.f.naam||m.n,nieuw:!!(m.eigen||m.ander),ingevuld_door:a.door||st.wie||'',gewijzigd:new Date(a.t).toISOString(),antwoorden:a.f,fotos:fo});
  }
+ bestanden.unshift(['klein.json',new TextEncoder().encode(JSON.stringify(mini)).buffer]);
  const js={formaat:'gt-apparatuur-1',zaak:zn(st.zaak),gemaakt:d.toISOString(),door:st.wie||'',apparaten:uit};
  bestanden.unshift(['gegevens.json',new TextEncoder().encode(JSON.stringify(js,null,1)).buffer]);
  const naam=`Apparatuur ${net(zn(st.zaak))} ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())} ${net(st.wie||'')}`.trim()+(DIRECT?' '+Math.random().toString(36).slice(2,8):delen.length>1?` nog ${delen.length-1} te gaan`:'')+'.zip';
@@ -419,7 +454,7 @@ async function verstuurNu(){
    for(let i=0;i<3;i++){try{await stuur(b);fout=null;break}catch(e){fout=e;if(!/^(net|s5|s429)/.test(e.message))break;if(i<2)await new Promise(r=>setTimeout(r,API_WACHT*(i+1)))}}
    if(fout)throw fout;
    for(const i of b.ids)if(st.app[i])st.app[i].v=b.t;
-   klaarBestand=null;await bewaar();
+   klaarBestand=null;await bewaar();haalGemeld();
    t.textContent=`${tot-teDoen().length} van ${tot} verstuurd. Laat dit scherm open.`;
   }
   $('sub').textContent=zn(st.zaak);
@@ -457,7 +492,7 @@ async function maak(){
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.wie){st.wie=b.dataset.wie;bewaar();kop()}
- else if(b.dataset.z){st.zaak=b.dataset.z;bewaar();toon('lijst')}
+ else if(b.dataset.z){st.zaak=b.dataset.z;bewaar();toon('lijst');haalGemeld()}
  else if(b.dataset.id)toon('form',b.dataset.id);
  else if(b.id==='erbij'){const id=st.zaak+'-N'+Date.now().toString(36);st.nieuw.push({id,z:st.zaak,r:'Keuken',n:'Nieuw apparaat',m:'',j:'',o:'',s:'',eigen:1});bewaar();toon('form',id)}
  else if(b.dataset.weg){const a=A(nu);a.x=a.x.filter(k=>k!==b.dataset.weg);await del(b.dataset.weg);raak(nu);const y=scrollY;await form();scrollTo(0,y)}
@@ -486,7 +521,10 @@ addEventListener('pagehide',()=>{if(st.zaak)bewaar()});
  try{const s=await get('stand');if(s)st=Object.assign(st,s)}catch(e){}
  const h=ZAKEN.find(z=>'#'+z[2]===location.hash);if(h)st.zaak=h[0];
  try{navigator.storage?.persist?.()}catch(e){}
- toon('lijst');
+ try{const g=await get('gemeld');if(g){gem=g;deel()}}catch(e){}
+ await toon('lijst');haalGemeld();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)haalGemeld()});
+ setInterval(()=>{if(!document.hidden&&scherm==='lijst')haalGemeld()},60000);
 })();
 }
 </script>
